@@ -33,3 +33,45 @@ This new module is created starting with version 3.5.0 and it is a fused library
 - `document-autoresolver`, which is the automatic document capture package. Technically speaking, this package is optional to have, but since most of the clients would have automatic document capture enabled on other services (e.g. Web IDV solution), this convenience package would help integrating the solution as one dependency into the clients' mobile applications. 
 
 Note that `sdk` contains **both** `sdk-core` and `document-autoresolver`, meaning that these packages do not need to be added separately as dependencies in your app. If you want to use `nfc-reader` or `screen-recorder` packages, though, these need to be included as separate dependencies as it was before.
+
+### Q5: How do I setup my application in order to enable the digital ID feature of the SDK?
+
+In order to utilise the new digital ID feature which has been introduced with SDK version 3.7.0, you have to check the following:
+a) Does the application ID of the app contain underscores or not,
+b) Whether you will need external providers coming from the 3rd party of the SDK or not.
+
+If your application ID does not contain underscores and you do not plan to use any external providers for digital ID (that is, you will only use email OTP, Smart-ID, Mobile-ID and photo identification), then you do not need to do anything.
+
+If your application ID __does__ contain underscores (e.g. `com.my.fancy_application`) and if you plan to use external providers, then you'll need to provide inside `build.gradle` file some additional parameters:
+```
+android {
+    defaultConfig {
+        manifestPlaceholders["redirectSchemeApplicationId"] = "com.example.my.app"
+    }
+}
+```
+`redirectSchemeApplicationId` manifest placeholder MUST be compliant with [RFC 3986 standard](https://www.rfc-editor.org/info/rfc3986/#section-3.1), that is, no underscores are allowed.
+
+Secondly, the manifest file itself has to have some additional fields:
+```
+<activity
+    android:name="com.ondato.sdk.ui.authentication.external.ExternalProviderCallbackActivity"
+    android:exported="true"
+    tools:node="replace">
+
+    <meta-data
+        android:name="com.ondato.sdk.redirectSchemeApplicationId"
+        android:value="${redirectSchemeApplicationId}" />
+
+    <intent-filter android:label="ondato-external-provider">
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+
+        <data android:scheme="${redirectSchemeApplicationId}.ondato-trinsic-android-redirect" />
+    </intent-filter>
+</activity>
+```
+This enables the 3rd party provider to show content from the external digital ID providers.
+
+Lastly, you will need to register the scheme itself - contact the support team with your scheme name, e.g. `com.example.my.app.ondato-trinsic-android-redirect`. The `ondato-trinsic-android-redirect` will always be fixed, but the start will always be your application ID. This is needed in cases where the end user might have two apps with both using the same 3rd party provider, and if the external callbacks would have the same scheme, then app A calling the provider might receive the result in app B, which is not desired.
