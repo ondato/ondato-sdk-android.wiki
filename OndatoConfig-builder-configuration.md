@@ -151,6 +151,9 @@ More on this can be read in the [README file](https://github.com/ondato/ondato-s
 
 ### setTermsAndConditionsRules() method
 
+>[!WARNING]
+>**This method is deprecated since version 3.7.0. The consent validation rules come from the internal systems configuration instead.**
+
 ```kotlin
 fun setTermsAndConditionsRules(enableTermsAgreementButtonAfterScrolling: Boolean, termsAgreementButtonTimeout: Long? = null)
 ```
